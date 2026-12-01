@@ -50,9 +50,8 @@ matching `<div class="row">` block and edit the text. To add a work item, copy a
 ## Things to update before this goes live
 
 - Replace the portrait placeholders with a real photo.
-- Confirm the LinkedIn URL. The career portfolio PDF lists `linkedin.com/in/rishidatta1`,
-  which does not match the `linkedin.com/in/rishi-datta1` used throughout this site. One of
-  them is wrong.
+- Done (Nov 2026): LinkedIn is `linkedin.com/in/rishi-datta1`, as used on the site. The
+  `rishidatta1` address in the career portfolio PDF does not exist; fix the PDF if you reuse it.
 - Done (Sep 2026): the credit risk paper is on arXiv as arXiv:2608.30086, first author Rishi
   Datta with Lavanya Prahallad. Linked from `index.html`, `work.html`, `about.html`, and
   `contact.html`. Note it is a preprint, not peer reviewed, and the pages say so.
