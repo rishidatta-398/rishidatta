@@ -38,13 +38,81 @@
   });
 })();
 
-/* Number count-up in the figure strip: the one scroll-triggered moment.
-   Skipped entirely for reduced motion. */
+/* Motion: headline words, scroll reveals, parallax, progress line, count-up.
+   Skipped entirely for reduced motion; without JS everything just shows. */
 (function () {
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (reduce || !("IntersectionObserver" in window)) return;
 
+  // hides reveal targets before first paint (this script runs in <head>)
+  document.documentElement.classList.add("motion");
+
+  // wrap each word of a headline so the words can rise one after another
+  function splitWords(el) {
+    var i = 0;
+    (function walk(node) {
+      Array.prototype.slice.call(node.childNodes).forEach(function (child) {
+        if (child.nodeType === 3) {
+          var parts = child.textContent.split(/(\s+)/), frag = document.createDocumentFragment();
+          parts.forEach(function (p) {
+            if (!p) return;
+            if (/^\s+$/.test(p)) { frag.appendChild(document.createTextNode(p)); return; }
+            var w = document.createElement("span");
+            w.className = "w"; w.style.setProperty("--i", i++); w.textContent = p;
+            frag.appendChild(w);
+          });
+          node.replaceChild(frag, child);
+        } else if (child.nodeType === 1 && child.tagName.toLowerCase() !== "svg") {
+          walk(child);
+        }
+      });
+    })(el);
+    el.classList.add("split");
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll(".hero h1, .opener h1").forEach(splitWords);
+
+    // scroll reveals, staggered among siblings
+    var io = new IntersectionObserver(function (items) {
+      items.forEach(function (it) {
+        if (!it.isIntersecting) return;
+        it.target.classList.add("in");
+        io.unobserve(it.target);
+      });
+    }, { rootMargin: "0px 0px -10% 0px", threshold: 0.12 });
+
+    document.querySelectorAll(
+      ".head, .entry, .lrow, .fig, .plate, .port, .duet > *, .trio > div, .close .shell, .notes li, .keys"
+    ).forEach(function (el) {
+      var i = Array.prototype.indexOf.call(el.parentNode.children, el);
+      el.style.setProperty("--d", Math.min(i, 6) * 70 + "ms");
+      el.classList.add("rv");
+      io.observe(el);
+    });
+
+    // parallax on wide photos and the blue block behind the portrait,
+    // plus the reading-progress line under the header
+    var plates = document.querySelectorAll(".plate .duo img, .port .duo img");
+    var figure = document.querySelector(".hero-figure");
+    var root = document.documentElement, ticking = false;
+    function frame() {
+      ticking = false;
+      var vh = window.innerHeight, max = root.scrollHeight - vh;
+      root.style.setProperty("--sp", max > 0 ? (window.scrollY / max).toFixed(4) : 0);
+      plates.forEach(function (img) {
+        var r = img.parentNode.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > vh) return;
+        var p = (r.top + r.height / 2 - vh / 2) / vh;   // -1 .. 1 across the screen
+        img.style.setProperty("--py", (p * -34).toFixed(1) + "px");
+      });
+      if (figure) figure.style.setProperty("--hy", Math.min(window.scrollY * 0.08, 40).toFixed(1) + "px");
+    }
+    function onScroll() { if (!ticking) { ticking = true; requestAnimationFrame(frame); } }
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    frame();
+
     // count up plain numbers in the figure strip ("130", "2,000"; not "1st")
     var nums = document.querySelectorAll(".fig .n");
     var co = new IntersectionObserver(function (items) {

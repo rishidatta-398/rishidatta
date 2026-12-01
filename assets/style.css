@@ -362,17 +362,117 @@ ul { margin: 0; padding: 0; list-style: none; }
 .trio { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: clamp(1.25rem, 3vw, 2.5rem); }
 .trio > div { border-top: 2px solid var(--ink); padding-top: 1rem; }
 
-/* --- one entrance: the hero / page opener settles in on load --------------- */
+/* --- motion ----------------------------------------------------------------
+   Page load: headline words rise one by one, the rest of the opener settles,
+   "sign off" gets signed. On scroll: section rules draw across like a ledger
+   line, rows and photos come up in sequence, wide photos drift (parallax).
+   All of it is off for reduced motion; the .motion class comes from site.js. */
+
+@keyframes settle { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes rise   { from { opacity: 0; transform: translateY(.55em) rotate(2deg); } to { opacity: 1; transform: none; } }
+@keyframes slide-block { from { transform: translate(-14px, -14px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes sign   { to { stroke-dashoffset: 0; } }
+@keyframes tick   { to { transform: translateX(-50%); } }
+@keyframes pulse  { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent); }
+                    60% { box-shadow: 0 0 0 7px transparent; } }
 
 @media (prefers-reduced-motion: no-preference) {
-  @keyframes settle { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-  @keyframes slide-block { from { transform: translate(-14px, -14px); opacity: 0; } to { transform: none; opacity: 1; } }
   .hero-copy > *, .opener .shell > * { animation: settle .8s cubic-bezier(.2,.7,.2,1) both; }
-  .hero-copy > :nth-child(2), .opener .shell > :nth-child(2) { animation-delay: .08s; }
-  .hero-copy > :nth-child(3), .opener .shell > :nth-child(3) { animation-delay: .18s; }
-  .hero-copy > :nth-child(4), .opener .shell > :nth-child(4) { animation-delay: .26s; }
-  .hero-figure { animation: settle .9s .15s cubic-bezier(.2,.7,.2,1) both; }
-  .hero-figure::before { animation: slide-block .7s .55s cubic-bezier(.2,.7,.2,1) both; }
+  .hero-copy > :nth-child(3), .opener .shell > :nth-child(3) { animation-delay: .55s; }
+  .hero-copy > :nth-child(4), .opener .shell > :nth-child(4) { animation-delay: .7s; }
+  .hero-copy > h1.split, .opener .shell > h1.split { animation: none; }
+  h1.split .w { display: inline-block; animation: rise .75s calc(120ms + var(--i) * 70ms) cubic-bezier(.2,.7,.2,1) both; }
+  .hero-figure { animation: settle .9s .2s cubic-bezier(.2,.7,.2,1) both; }
+  .hero-figure::before { animation: slide-block .8s .7s cubic-bezier(.2,.7,.2,1) both; }
+  .hero-meta::before { animation: pulse 2.4s 1.2s ease-out infinite; }
+}
+
+/* the signature stroke under "sign off" */
+.sig-host { position: relative; white-space: nowrap; }
+.sig {
+  position: absolute; left: -3%; bottom: -.2em; width: 106%; height: .34em;
+  overflow: visible; pointer-events: none;
+}
+.sig path {
+  fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 1; stroke-dashoffset: 1;
+  animation: sign 1.1s 1.05s cubic-bezier(.6,.1,.3,1) forwards;
+}
+
+/* scroll reveals */
+.motion .rv {
+  opacity: 0; transform: translateY(26px);
+  transition: opacity .8s ease var(--d, 0ms), transform .9s cubic-bezier(.2,.7,.2,1) var(--d, 0ms);
+}
+.motion .rv.in { opacity: 1; transform: none; }
+
+/* section rules draw left to right instead of fading */
+.motion .head.rv { opacity: 1; transform: none; position: relative; border-top-color: transparent; }
+.motion .head.rv::before {
+  content: ""; position: absolute; left: 0; top: -2px; height: 2px; width: 100%;
+  background: var(--ink); transform: scaleX(0); transform-origin: left;
+  transition: transform 1.1s cubic-bezier(.65,0,.25,1);
+}
+.motion .head.rv.in::before { transform: scaleX(1); }
+.motion .head.rv > * { opacity: 0; transform: translateY(14px); transition: opacity .7s ease .25s, transform .8s cubic-bezier(.2,.7,.2,1) .25s; }
+.motion .head.rv > * + * { transition-delay: .38s; }
+.motion .head.rv.in > * { opacity: 1; transform: none; }
+
+/* photos wipe open from the bottom, then drift with the page */
+.motion .plate.rv, .motion .port.rv { opacity: 1; transform: none; }
+.motion .plate.rv .duo, .motion .port.rv .duo {
+  clip-path: inset(100% 0 0 0 round var(--r));
+  transition: clip-path 1.1s cubic-bezier(.65,0,.25,1) var(--d, 0ms);
+}
+.motion .plate.rv.in .duo, .motion .port.rv.in .duo { clip-path: inset(0 0 0 0 round var(--r)); }
+.motion .plate .duo img, .motion .port .duo img {
+  transform: translateY(var(--py, 0)) scale(1.14);
+  will-change: transform;
+}
+.motion .hero-figure::before { translate: 0 var(--hy, 0); }
+
+/* reading progress line under the header */
+.motion .mast::after {
+  content: ""; position: absolute; left: 0; bottom: -1px; height: 2px; width: 100%;
+  background: var(--accent); transform-origin: left; transform: scaleX(var(--sp, 0));
+}
+
+/* --- ticker: a running tape of real results -------------------------------- */
+
+.ticker {
+  background: var(--slab); color: var(--slab-dim);
+  border-bottom: 1px solid var(--slab-line);
+  overflow: hidden; position: relative;
+}
+.ticker::before, .ticker::after {
+  content: ""; position: absolute; top: 0; bottom: 0; width: 6rem; z-index: 1; pointer-events: none;
+}
+.ticker::before { left: 0;  background: linear-gradient(90deg, var(--slab), transparent); }
+.ticker::after  { right: 0; background: linear-gradient(-90deg, var(--slab), transparent); }
+.ticker-track { display: flex; width: max-content; }
+.ticker ul { display: flex; flex: none; }
+.ticker li {
+  display: flex; align-items: baseline; gap: .6rem; white-space: nowrap;
+  padding: 1rem 1.6rem; font-size: .86rem; position: relative;
+}
+.ticker li::before {
+  content: ""; position: absolute; left: 0; top: 50%; width: 5px; height: 5px;
+  margin-top: -2px; background: var(--slab-pop); transform: rotate(45deg);
+}
+.ticker li b {
+  font-family: var(--mono); font-weight: 500; font-size: .8rem; letter-spacing: .02em;
+  color: var(--slab-ink); font-variant-numeric: tabular-nums;
+}
+.ticker li i { font-style: normal; color: var(--slab-pop); font-family: var(--mono); font-size: .8rem; }
+.ticker + .band-ink { padding-top: clamp(2rem, 4vw, 3rem); }
+@media (prefers-reduced-motion: no-preference) {
+  .ticker-track { animation: tick 48s linear infinite; }
+  .ticker:hover .ticker-track { animation-play-state: paused; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track > ul + ul { display: none; }
+  .ticker-track { width: auto; overflow-x: auto; }
 }
 
 /* --- contact: the address is the main event -------------------------------- */
@@ -508,10 +608,12 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   * { transition: none !important; animation: none !important; }
+  .sig path { stroke-dashoffset: 0; }
 }
 
 @media print {
-  .mast, .themer, .acts { display: none !important; }
+  .mast, .themer, .acts, .ticker { display: none !important; }
+  .sig path { stroke-dashoffset: 0; }
   body { background: #fff; color: #000; font-size: 10.5pt; }
   .close .shell { background: none; color: #000; padding: 0; }
   .entry, .lrow { break-inside: avoid; }
