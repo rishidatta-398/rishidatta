@@ -136,3 +136,116 @@
     });
   });
 })();
+
+/* Hero dot grid that reacts to the cursor: nearby dots push away, grow and
+   turn cobalt, then spring back. Replaces the static CSS dot pattern when
+   motion is allowed; with reduced motion or no JS the static pattern stays. */
+(function () {
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduce) return;
+
+  document.addEventListener("DOMContentLoaded", function () {
+    var hero = document.querySelector(".hero");
+    if (!hero) return;
+    var canvas = document.createElement("canvas");
+    canvas.className = "dots";
+    canvas.setAttribute("aria-hidden", "true");
+    hero.insertBefore(canvas, hero.firstChild);
+    var ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    hero.classList.add("has-dots");
+
+    var GAP = 22, R = 150, PUSH = 16;
+    var dpr = 1, w = 0, h = 0, dots = [];
+    var mouse = { x: -9999, y: -9999, on: 0, target: 0 };
+    var colors = {}, running = false, visible = true;
+
+    function readColors() {
+      var cs = getComputedStyle(document.documentElement);
+      colors.line = cs.getPropertyValue("--line").trim() || "#d5d8e0";
+      colors.accent = cs.getPropertyValue("--accent").trim() || "#2445f5";
+    }
+
+    function layout() {
+      var r = hero.getBoundingClientRect();
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = r.width; h = r.height;
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+      dots = [];
+      for (var y = GAP / 2; y < h; y += GAP) {
+        for (var x = GAP / 2; x < w; x += GAP) {
+          // same soft fade as the old CSS mask: strongest top-left, gone by the right edge
+          var ex = (x - w * 0.25) / (w * 0.7), ey = (y - h * 0.4) / (h * 0.8);
+          var base = Math.max(0, 1 - Math.sqrt(ex * ex + ey * ey) / 0.75);
+          dots.push({ x: x, y: y, ox: 0, oy: 0, base: base });
+        }
+      }
+      draw();
+    }
+
+    function draw() {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      var moving = false, m = mouse.on;
+      for (var i = 0; i < dots.length; i++) {
+        var d = dots[i], tx = 0, ty = 0, near = 0;
+        if (m > 0.001) {
+          var dx = d.x - mouse.x, dy = d.y - mouse.y, dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < R) {
+            near = (1 - dist / R); near = near * near * m;
+            var k = near * PUSH / (dist || 1);
+            tx = dx * k; ty = dy * k;
+          }
+        }
+        d.ox += (tx - d.ox) * 0.18; d.oy += (ty - d.oy) * 0.18;
+        if (Math.abs(d.ox - tx) > 0.05 || Math.abs(d.oy - ty) > 0.05) moving = true;
+        var a = Math.max(d.base, near * 1.4);
+        if (a < 0.02) continue;
+        ctx.globalAlpha = Math.min(1, a);
+        ctx.fillStyle = near > 0.08 ? colors.accent : colors.line;
+        ctx.beginPath();
+        ctx.arc(d.x + d.ox, d.y + d.oy, 1.15 + near * 1.6, 0, 6.2832);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      return moving;
+    }
+
+    function loop() {
+      mouse.on += (mouse.target - mouse.on) * 0.12;
+      var moving = draw();
+      if (visible && (moving || Math.abs(mouse.target - mouse.on) > 0.002)) {
+        requestAnimationFrame(loop);
+      } else {
+        running = false;
+      }
+    }
+    function kick() { if (!running) { running = true; requestAnimationFrame(loop); } }
+
+    window.addEventListener("pointermove", function (e) {
+      if (e.pointerType === "touch") return;
+      var r = canvas.getBoundingClientRect();
+      mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top;
+      mouse.target = (mouse.y > -40 && mouse.y < h + 40) ? 1 : 0;
+      kick();
+    }, { passive: true });
+    document.addEventListener("pointerleave", function () { mouse.target = 0; kick(); });
+    window.addEventListener("blur", function () { mouse.target = 0; kick(); });
+
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function (items) {
+        visible = items[0].isIntersecting;
+        if (visible) kick();
+      }).observe(hero);
+    }
+    if ("ResizeObserver" in window) new ResizeObserver(layout).observe(hero);
+    else window.addEventListener("resize", layout);
+
+    // repaint in the right colours when the theme changes
+    new MutationObserver(function () { readColors(); draw(); })
+      .observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+    readColors();
+    layout();
+  });
+})();
