@@ -38,31 +38,13 @@
   });
 })();
 
-/* Scroll reveal and number count-up. Skipped entirely for reduced motion. */
+/* Number count-up in the figure strip: the one scroll-triggered moment.
+   Skipped entirely for reduced motion. */
 (function () {
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (reduce || !("IntersectionObserver" in window)) return;
 
   document.addEventListener("DOMContentLoaded", function () {
-    var targets = document.querySelectorAll(
-      ".head, .entry, .lrow, .fig, .plate, .duet > *, .trio > div, .close .shell, .port, .notes li"
-    );
-    var io = new IntersectionObserver(function (items) {
-      items.forEach(function (it) {
-        if (!it.isIntersecting) return;
-        it.target.classList.add("is-in");
-        io.unobserve(it.target);
-      });
-    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
-
-    targets.forEach(function (el) {
-      // stagger siblings slightly
-      var i = Array.prototype.indexOf.call(el.parentNode.children, el);
-      el.style.transitionDelay = Math.min(i, 5) * 60 + "ms";
-      el.classList.add("js-reveal");
-      io.observe(el);
-    });
-
     // count up plain numbers in the figure strip ("130", "2,000"; not "1st")
     var nums = document.querySelectorAll(".fig .n");
     var co = new IntersectionObserver(function (items) {
