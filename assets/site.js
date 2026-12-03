@@ -13,6 +13,9 @@
 
   function apply(theme) {
     root.setAttribute("data-theme", theme);
+    // keep the mobile browser bar in step with the page background (--bg)
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", theme === "dark" ? "#0b0d12" : "#ffffff");
     var btn = document.querySelector(".themer");
     if (btn) {
       btn.textContent = label(theme);
