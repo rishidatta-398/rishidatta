@@ -224,8 +224,11 @@ ul { margin: 0; padding: 0; list-style: none; }
 .hero-figure .duo { aspect-ratio: 4 / 5; border-radius: var(--r); }
 .hero-figure .duo img { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; }
 
+/* solid background so the parallax block behind the photo slides under the caption, not over it */
 .stamp {
   display: block; margin-top: .8rem;
+  position: relative; background: var(--bg);
+  padding-block: .25rem; padding-right: .7rem;
   font-family: var(--mono); font-size: .7rem; letter-spacing: .1em;
   text-transform: uppercase; color: var(--ink-3);
   border-left: 2px solid var(--accent); padding-left: .7rem;
